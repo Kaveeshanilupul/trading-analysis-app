@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading Analysis Pro</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"
+ onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js'"></script>
+<style>
+:root{--bg:#0b1020;--panel:#121a2b;--panel2:#182338;--line:#26334b;--txt:#e8eef9;--muted:#91a0b8;--green:#16c784;--red:#ea3943;--blue:#5794f7;--gold:#f0b90b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px Arial,sans-serif}header{padding:14px 16px;background:#10192a;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}h1{font-size:19px;margin:0;color:var(--gold)}button,select,input{background:var(--panel2);color:var(--txt);border:1px solid var(--line);padding:9px;border-radius:7px}button{cursor:pointer}button.active{border-color:var(--gold);color:var(--gold)}.wrap{padding:12px;max-width:1500px;margin:auto}.topbar,.toolbar,.grid{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.topbar select{min-width:135px}.price{font-size:20px;font-weight:bold}.muted{color:var(--muted)}.up{color:var(--green)}.down{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.chartbox{height:510px;width:100%}h3{margin:0 0 10px;font-size:15px}.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #202c40}.row:last-child{border:0}.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checks label{font-size:12px;color:#cbd5e1}.checks input{accent-color:var(--gold)}.signal{font-size:22px;font-weight:bold;padding:12px;border-radius:8px;text-align:center;background:#1c2a3e}.signal.buy{color:var(--green)}.signal.sell{color:var(--red)}.signal.wait{color:var(--gold)}.small{font-size:12px;color:var(--muted);line-height:1.5}.scroll{max-height:250px;overflow:auto}.coinlist{display:flex;flex-wrap:wrap;gap:5px}.coinlist button{font-size:11px;padding:6px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.section{margin-top:10px}.warn{color:#ffd27a;background:#302713;padding:9px;border-radius:7px;font-size:12px;line-height:1.5}.hidden{display:none}@media(max-width:850px){.layout{grid-template-columns:1fr}.chartbox{height:420px}}@media(max-width:480px){.chartbox{height:350px}.wrap{padding:7px}}
+</style>
+</head>
+<body>
+<header><h1>◈ TRADING ANALYSIS PRO</h1><span class="muted">Binance Market • Analysis Dashboard</span></header>
+<div class="wrap">
+ <div class="topbar">
+  <select id="symbol"><option>BTCUSDT</option></select>
+  <select id="tf"><option>1m</option><option>3m</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option selected>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option>1M</option></select>
+  <select id="chartType"><option value="candle">Candles</option><option value="line">Line</option><option value="area">Area</option></select>
+  <button id="refresh">Refresh</button><span id="status" class="muted">Connecting…</span>
+ </div>
+ <div class="topbar"><span id="lastPrice" class="price">—</span><span id="change" class="muted">24h: —</span><span id="volume" class="muted">Volume: —</span></div>
+ <div class="tabs"><button class="active" data-tab="chartPanel">Chart</button><button data-tab="methodsPanel">Methods</button><button data-tab="indicatorsPanel">Indicators</button><button data-tab="flowPanel">Order Flow</button></div>
+ <div class="layout">
+  <main>
+   <section id="chartPanel" class="card"><div id="chart" class="chartbox"></div><div class="toolbar"><button id="fit">Fit Chart</button><button id="hline">Add Horizontal Level</button><button id="clearLines">Clear Levels</button><span class="small">Select a level tool, then tap the chart.</span></div><div id="levels" class="small"></div></section>
+   <section id="methodsPanel" class="card hidden"><h3>Analysis Methods — enable what you need</h3><div class="checks" id="methodChecks"></div><p class="small">SK is included as a selectable custom placeholder because “SK” can refer to different trading strategies. Add its exact rules before using it in signals.</p><button id="runAnalysis">Run Analysis</button></section>
+   <section id="indicatorsPanel" class="card hidden"><h3>Indicators — enable individually</h3><div class="checks" id="indicatorChecks"></div><button id="applyIndicators">Apply Indicators</button></section>
+   <section id="flowPanel" class="card hidden"><h3>Order Flow & Footprint (live snapshot)</h3><div id="flowData" class="small">Loading order flow…</div><div class="warn">Spot public feeds provide recent aggregate trades and current order-book depth. This panel is an approximate live imbalance snapshot, not a full historical bid/ask footprint or exchange-wide liquidity map.</div></section>
+   <section class="card section"><h3>Market Watch — USDT pairs</h3><input id="coinSearch" placeholder="Search coin e.g. ETH" style="width:100%;margin-bottom:8px"><div id="coinList" class="coinlist scroll"></div></section>
+  </main>
+  <aside>
+   <section class="card"><h3>🤖 Analysis Bot</h3><div id="signal" class="signal wait">WAIT</div><div id="score" class="row"><span>Confluence score</span><b>—</b></div><div id="entry" class="row"><span>Entry</span><b>—</b></div><div id="sl" class="row"><span>Stop Loss</span><b>—</b></div><div id="tp1" class="row"><span>Take Profit 1</span><b>—</b></div><div id="tp2" class="row"><span>Take Profit 2</span><b>—</b></div><div id="rr" class="row"><span>Risk / Reward</span><b>—</b></div><p id="reasons" class="small">Choose methods and indicators, then run analysis.</p><button id="botRun" style="width:100%">Generate Signal</button></section>
+   <section class="card section"><h3>Market Structure</h3><div id="structure" class="small">—</div></section>
+   <section class="card section"><h3>Indicator Values</h3><div id="values" class="small">—</div></section>
+   <section class="card section"><h3>Risk Reminder</h3><p class="small">Signals are educational estimates, not financial advice. Backtest and paper-trade before risking money. No accuracy or profit is guaranteed.</p></section>
+  </aside>
+ </div>
+</div>
+<script>
+const APIS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3','https://api1.binance.com/api/v3'], WS='wss://data-stream.binance.vision/ws/';
+const $=id=>document.getElementById(id);
+let chart,candleSeries,volumeSeries,priceSeries,overlaySeries=[],ws=null,klines=[],currentPrice=0,allCoins=[],levels=[],levelMode=false;
+const methods=['SMC','ICT','SNR','SK (custom rules required)','Elliott Wave (heuristic)','Price Action','Supply & Demand','Wyckoff','Fibonacci','Harmonic Patterns','Trend Analysis','Liquidity / Sweep','Order Blocks','Fair Value Gap','Breaker Blocks'];
+const indicators=['EMA 9','EMA 20','EMA 50','EMA 100','EMA 200','SMA 20','SMA 50','RSI 14','MACD','Bollinger Bands','VWAP','ATR 14','Stochastic RSI','Ichimoku Cloud','ADX','Supertrend','OBV','CCI'];
+const defaultsM=['SMC','ICT','SNR','Price Action','Trend Analysis','Liquidity / Sweep'];
+const defaultsI=['EMA 20','EMA 50','EMA 200','RSI 14','MACD','Bollinger Bands','VWAP'];
+function addChecks(id,items,defaults){$(id).innerHTML=items.map(x=>`<label><input type="checkbox" value="${x}" ${defaults.includes(x)?'checked':''}> ${x}</label>`).join('')}
+addChecks('methodChecks',methods,defaultsM);addChecks('indicatorChecks',indicators,defaultsI);
+function selected(id){return [...$(id).querySelectorAll('input:checked')].map(x=>x.value)}
+function setStatus(t){$('status').textContent=t}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:8})}
+function initChart(){
+ if(!window.LightweightCharts){
+  setStatus('Chart library not loaded. Open with internet access, or try Chrome.');
+  if(!window.__chartLibRetry){window.__chartLibRetry=0}
+  if(window.__chartLibRetry++<15)setTimeout(initChart,500);
+  return;
+ }
+ const createChart=window.LightweightCharts.createChart;
+ chart=createChart($('chart'),{width:$('chart').clientWidth,height:$('chart').clientHeight,layout:{background:{color:'#121a2b'},textColor:'#cbd5e1'},grid:{vertLines:{color:'#202c40'},horzLines:{color:'#202c40'}},rightPriceScale:{borderColor:'#34425a'},timeScale:{borderColor:'#34425a',timeVisible:true},crosshair:{mode:1}});
+ candleSeries=chart.addCandlestickSeries({upColor:'#16c784',downColor:'#ea3943',borderVisible:false,wickUpColor:'#16c784',wickDownColor:'#ea3943'});
+ volumeSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'volume'});
+ chart.priceScale('volume').applyOptions({scaleMargins:{top:0.82,bottom:0}});
+ $('chart').addEventListener('click',e=>{if(!levelMode)return;const rect=$('chart').getBoundingClientRect(),p=candleSeries.coordinateToPrice(e.clientY-rect.top);if(p!=null){const line=candleSeries.createPriceLine({price:p,color:'#f0b90b',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'Level'});levels.push(line);$('levels').textContent=levels.length+' horizontal level(s) added';levelMode=false;$('hline').classList.remove('active')}});
+ loadMarket();
+}
+window.addEventListener('load',()=>setTimeout(initChart,100));
+async function api(path){
+ let lastError;
+ for(const host of APIS){try{const r=await fetch(host+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}catch(e){lastError=e}}
+ throw Error('Binance API unavailable. Check internet / browser access. '+(lastError?.message||''));
+}
+async function loadMarket(){
+ setStatus('Loading Binance symbols…');
+ try{
+  const info=await api('/exchangeInfo');
+  allCoins=info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.isSpotTradingAllowed!==false).map(s=>s.symbol).sort();
+  if(!allCoins.length)throw Error('No USDT symbols returned');
+  $('symbol').innerHTML=allCoins.map(s=>`<option>${s}</option>`).join('');
+  $('symbol').value=allCoins.includes('BTCUSDT')?'BTCUSDT':allCoins[0];
+  renderCoins();await loadChart();await loadTicker();connectKline();loadFlow();
+  setStatus('Connected • '+allCoins.length+' USDT pairs');
+ }catch(e){
+  allCoins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','TRXUSDT','LINKUSDT','AVAXUSDT','DOTUSDT','LTCUSDT','BCHUSDT','ATOMUSDT','NEARUSDT'];
+  $('symbol').innerHTML=allCoins.map(s=>`<option>${s}</option>`).join('');
+  renderCoins();setStatus('Could not load full coin list: '+e.message);
+  // Still attempt to load BTC chart through the alternate API hosts.
+  try{$('symbol').value='BTCUSDT';await loadChart();await loadTicker();connectKline();loadFlow()}catch(err){setStatus('Data connection failed: '+err.message)}
+ }
+}
+function renderCoins(){const q=$('coinSearch').value.toUpperCase();$('coinList').innerHTML=allCoins.filter(s=>s.includes(q)).slice(0,300).map(s=>`<button data-symbol="${s}">${s}</button>`).join('');$('coinList').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('symbol').value=b.dataset.symbol;switchSymbol()})}
+async function loadChart(){
+ try{
+  setStatus('Loading candles…');
+  const sym=$('symbol').value,tf=$('tf').value;
+  const data=await api(`/klines?symbol=${sym}&interval=${tf}&limit=500`);
+  klines=data.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+  drawChart();setStatus('Live chart ready • '+klines.length+' candles');
+ }catch(e){
+  setStatus('Chart data error: '+e.message);
+  $('chart').innerHTML='<div style="padding:18px;color:#ffd27a">Chart data could not load.<br>'+e.message+'<br>Check internet access and reload.</div>';
+ }
+}
+function drawChart(){if(!chart||!candleSeries)return;const type=$('chartType').value;overlaySeries.forEach(x=>{try{chart.removeSeries(x)}catch(e){}});overlaySeries=[];candleSeries.applyOptions({visible:type==='candle'});volumeSeries.applyOptions({visible:type==='candle'});try{if(priceSeries){chart.removeSeries(priceSeries);priceSeries=null}}catch(e){}if(type==='candle'){candleSeries.setData(klines);volumeSeries.setData(klines.map(k=>({time:k.time,value:k.volume,color:k.close>=k.open?'rgba(22,199,132,.45)':'rgba(234,57,67,.45)'})))}else{if(type==='line')priceSeries=chart.addLineSeries({color:'#5794f7',lineWidth:2});else priceSeries=chart.addAreaSeries({lineColor:'#5794f7',topColor:'rgba(87,148,247,.35)',bottomColor:'rgba(87,148,247,0)'});priceSeries.setData(klines.map(k=>({time:k.time,value:k.close})));volumeSeries.setData([])}chart.timeScale().fitContent();applyIndicators()}
+async function loadTicker(){try{const t=await api(`/ticker/24hr?symbol=${$('symbol').value}`);currentPrice=+t.lastPrice;$('lastPrice').textContent=fmt(currentPrice);$('change').textContent=`24h: ${(+t.priceChangePercent).toFixed(2)}%`;$('change').className=+t.priceChangePercent>=0?'up':'down';$('volume').textContent=`Quote volume: ${(+t.quoteVolume).toLocaleString()}`}catch(e){}}
+function disconnect(){if(ws){ws.close();ws=null}}
+function connectKline(){disconnect();const s=$('symbol').value.toLowerCase(),tf=$('tf').value;ws=new WebSocket(`${WS}${s}@kline_${tf}`);ws.onmessage=e=>{const k=JSON.parse(e.data).k,b={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(klines.length&&klines.at(-1).time===b.time)klines[klines.length-1]=b;else klines.push(b);if(klines.length>500)klines.shift();if($('chartType').value==='candle'){candleSeries.update(b);volumeSeries.update({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(22,199,132,.45)':'rgba(234,57,67,.45)'})}else if(priceSeries)priceSeries.update({time:b.time,value:b.close});currentPrice=b.close;$('lastPrice').textContent=fmt(currentPrice)};ws.onclose=()=>setTimeout(()=>{if($('symbol').value.toLowerCase()===s)connectKline()},3000);ws.onerror=()=>setStatus('WebSocket reconnecting…')}
+async function loadFlow(){try{const s=$('symbol').value;const [depth,trades]=await Promise.all([api(`/depth?symbol=${s}&limit=100`),api(`/aggTrades?symbol=${s}&limit=500`)]);const bid=depth.bids.reduce((a,x)=>a+(+x[0])*(+x[1]),0),ask=depth.asks.reduce((a,x)=>a+(+x[0])*(+x[1]),0);let buy=0,sell=0;trades.forEach(t=>{const v=+t.p*+t.q;if(t.m)sell+=v;else buy+=v});const delta=buy-sell;$('flowData').innerHTML=`<div class="row"><span>Bid depth value</span><b>${fmt(bid)}</b></div><div class="row"><span>Ask depth value</span><b>${fmt(ask)}</b></div><div class="row"><span>Recent taker buy</span><b class="up">${fmt(buy)}</b></div><div class="row"><span>Recent taker sell</span><b class="down">${fmt(sell)}</b></div><div class="row"><span>Approx. CVD delta</span><b class="${delta>=0?'up':'down'}">${fmt(delta)}</b></div><div class="row"><span>Book imbalance</span><b>${((bid/(bid+ask))*100).toFixed(1)}% bid</b></div>`}catch(e){$('flowData').textContent='Order flow unavailable: '+e.message}}
+function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n)}
+function ema(a,n){let out=[],k=2/(n+1),v=a[0];a.forEach((x,i)=>{v=i===0?x:x*k+v*(1-k);out.push(i<n-1?null:v)});return out}
+function rsi(a,n=14){let out=Array(a.length).fill(null);for(let i=n;i<a.length;i++){let g=0,l=0;for(let j=i-n+1;j<=i;j++){let d=a[j]-a[j-1];if(d>0)g+=d;else l-=d}out[i]=l===0?100:100-100/(1+(g/n)/(l/n))}return out}
+function applyIndicators(){if(!klines.length||$('chartType').value!=='candle')return;document.querySelectorAll('.indicator-overlay').forEach(x=>x.remove());const closes=klines.map(k=>k.close),chosen=selected('indicatorChecks');let vals=[];const add=(name,arr,color)=>{if(!arr||!arr.length)return;const s=chart.addLineSeries({color,lineWidth:1,priceLineVisible:false,lastValueVisible:true});overlaySeries.push(s);s.setData(arr.map((v,i)=>v==null?null:{time:klines[i].time,value:v}).filter(Boolean));vals.push(`${name}: ${fmt(arr.at(-1))}`)};chosen.forEach(x=>{if(x.startsWith('EMA ')){let n=+x.split(' ')[1];add(x,ema(closes,n),'#f0b90b')}if(x.startsWith('SMA ')){let n=+x.split(' ')[1];add(x,sma(closes,n),'#5794f7')}});$('values').innerHTML=vals.join('<br>')||'Select overlays; RSI/MACD and other values are shown in analysis.'}
+function analyze(){if(klines.length<60){$('reasons').textContent='Not enough candle history.';return}const c=klines.map(x=>x.close),last=c.at(-1),e20=ema(c,20).at(-1),e50=ema(c,50).at(-1),e200=ema(c,Math.min(200,c.length)).at(-1),r=rsi(c).at(-1),fast=ema(c,12),slow=ema(c,26),macd=fast.map((v,i)=>v-slow[i]).filter(Number.isFinite).at(-1);let bull=0,bear=0,reasons=[];function vote(name,dir){if(dir>0){bull++;reasons.push(name+': Bullish')}else if(dir<0){bear++;reasons.push(name+': Bearish')}else reasons.push(name+': Neutral')}
+const chosenM=selected('methodChecks'),chosenI=selected('indicatorChecks');
+if(chosenM.includes('Trend Analysis'))vote('Trend',last>e20&&e20>e50?1:last<e20&&e20<e50?-1:0);
+if(chosenM.includes('Price Action')){let recent=klines.slice(-5),up=recent.at(-1).close>recent[0].open;vote('Price Action',up?1:-1)}
+if(chosenM.includes('SNR')){let lows=klines.slice(-30).map(x=>x.low),highs=klines.slice(-30).map(x=>x.high),sup=Math.min(...lows),res=Math.max(...highs);vote('SNR',Math.abs(last-sup)<Math.abs(res-last)?1:-1)}
+if(chosenM.includes('SMC')||chosenM.includes('ICT')){let prior=klines.slice(-21,-1),hi=Math.max(...prior.map(x=>x.high)),lo=Math.min(...prior.map(x=>x.low));vote('Structure / liquidity heuristic',last>hi?1:last<lo?-1:0)}
+if(chosenM.includes('Elliott Wave (heuristic)')){let slope=c.at(-1)-c.at(-8);vote('Wave momentum heuristic',slope>0?1:-1)}
+if(chosenI.includes('EMA 20')||chosenI.includes('EMA 50')||chosenI.includes('EMA 200'))vote('EMA alignment',last>e20&&e20>e50&&e50>e200?1:last<e20&&e20<e50&&e50<e200?-1:0);
+if(chosenI.includes('RSI 14'))vote('RSI',r>55&&r<75?1:r<45&&r>25?-1:0);
+if(chosenI.includes('MACD'))vote('MACD',macd>0?1:-1);
+if(chosenM.includes('SK (custom rules required)'))reasons.push('SK: not scored — strategy rules not defined');
+const total=bull+bear,score=total?Math.round(Math.max(bull,bear)/total*100):0,dir=bull>bear?'BUY':bear>bull?'SELL':'WAIT';let atr=klines.slice(-14).reduce((s,k)=>s+(k.high-k.low),0)/14;const entry=last,sl=dir==='BUY'?entry-atr*1.5:entry+atr*1.5,tp1=dir==='BUY'?entry+atr*1.5:entry-atr*1.5,tp2=dir==='BUY'?entry+atr*3:entry-atr*3;
+$('signal').textContent=dir;$('signal').className='signal '+dir.toLowerCase();$('score').innerHTML=`<span>Confluence score</span><b>${score}% (${bull} bullish / ${bear} bearish)</b>`;$('entry').innerHTML=`<span>Entry (reference)</span><b>${fmt(entry)}</b>`;$('sl').innerHTML=`<span>ATR Stop</span><b>${fmt(sl)}</b>`;$('tp1').innerHTML=`<span>Target 1</span><b>${fmt(tp1)}</b>`;$('tp2').innerHTML=`<span>Target 2</span><b>${fmt(tp2)}</b>`;$('rr').innerHTML=`<span>Risk / Reward</span><b>1:1 / 1:2</b>`;$('reasons').innerHTML=`${reasons.join('<br>')}<br><br>Selected methods: ${chosenM.join(', ')||'None'}<br>Indicators: ${chosenI.join(', ')||'None'}`;$('structure').textContent=`EMA20 ${last>e20?'above':'below'} price context • RSI ${r?.toFixed(1)} • 20-bar high/low structure is approximate.`}
+$('symbol').onchange=switchSymbol;function switchSymbol(){loadChart().then(()=>{loadTicker();connectKline();loadFlow()})}
+$('tf').onchange=switchSymbol;$('chartType').onchange=drawChart;$('refresh').onclick=()=>switchSymbol();$('fit').onclick=()=>chart.timeScale().fitContent();$('hline').onclick=()=>{levelMode=true;$('hline').classList.add('active')};$('clearLines').onclick=()=>{levels.forEach(x=>candleSeries.removePriceLine(x));levels=[];$('levels').textContent='Levels cleared'};$('runAnalysis').onclick=analyze;$('botRun').onclick=analyze;$('applyIndicators').onclick=()=>{drawChart();analyze()};$('coinSearch').oninput=renderCoins;window.addEventListener('resize',()=>{if(chart)chart.resize($('chart').clientWidth,$('chart').clientHeight)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chartPanel','methodsPanel','indicatorsPanel','flowPanel'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(chart)chart.resize($('chart').clientWidth,$('chart').clientHeight);if(b.dataset.tab==='flowPanel')loadFlow()});
+</script>
+</body></html>
