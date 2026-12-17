@@ -134,4 +134,69 @@ $('symbol').onchange=switchSymbol;function switchSymbol(){loadChart().then(()=>{
 $('tf').onchange=switchSymbol;$('chartType').onchange=drawChart;$('refresh').onclick=()=>switchSymbol();$('fit').onclick=()=>chart.timeScale().fitContent();$('hline').onclick=()=>{levelMode=true;$('hline').classList.add('active')};$('clearLines').onclick=()=>{levels.forEach(x=>candleSeries.removePriceLine(x));levels=[];$('levels').textContent='Levels cleared'};$('runAnalysis').onclick=analyze;$('botRun').onclick=analyze;$('applyIndicators').onclick=()=>{drawChart();analyze()};$('coinSearch').oninput=renderCoins;window.addEventListener('resize',()=>{if(chart)chart.resize($('chart').clientWidth,$('chart').clientHeight)});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chartPanel','methodsPanel','indicatorsPanel','flowPanel'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(chart)chart.resize($('chart').clientWidth,$('chart').clientHeight);if(b.dataset.tab==='flowPanel')loadFlow()});
 </script>
+ <!-- ALL COINS & FOREX -->
+<div style="background:#1e222d; padding:15px; border-radius:12px; margin-top:15px;">
+  <h3 style="color:white; margin:0 0 10px 0;">💰 Crypto & Forex Live</h3>
+  <input id="coinSearch" onkeyup="filterCoins()" placeholder="Coin / Pair හොයන්න... BTC, ETH, EUR/USD" style="width:100%; padding:10px; border-radius:8px; border:none; background:#0b0e11; color:white; margin-bottom:10px;">
+  <div id="coinList"></div>
+  <button onclick="loadCoins()" style="background:#f0b90b; border:none; padding:10px; border-radius:8px; font-weight:bold; width:100%; margin-top:10px;">Refresh Prices</button>
+</div>
+
+<script>
+const allCoins = [
+  // CRYPTO
+  {s:"BTCUSDT", n:"Bitcoin (BTC)", t:"Crypto"},
+  {s:"ETHUSDT", n:"Ethereum (ETH)", t:"Crypto"},
+  {s:"BNBUSDT", n:"BNB", t:"Crypto"},
+  {s:"SOLUSDT", n:"Solana (SOL)", t:"Crypto"},
+  {s:"XRPUSDT", n:"XRP", t:"Crypto"},
+  {s:"DOGEUSDT", n:"Dogecoin (DOGE)", t:"Crypto"},
+  {s:"ADAUSDT", n:"Cardano (ADA)", t:"Crypto"},
+  {s:"AVAXUSDT", n:"Avalanche (AVAX)", t:"Crypto"},
+  {s:"LINKUSDT", n:"Chainlink (LINK)", t:"Crypto"},
+  {s:"TRXUSDT", n:"Tron (TRX)", t:"Crypto"},
+  {s:"MATICUSDT", n:"Polygon (MATIC)", t:"Crypto"},
+  {s:"DOTUSDT", n:"Polkadot (DOT)", t:"Crypto"},
+  {s:"LTCUSDT", n:"Litecoin (LTC)", t:"Crypto"},
+  {s:"SHIBUSDT", n:"Shiba Inu (SHIB)", t:"Crypto"},
+  {s:"PEPEUSDT", n:"Pepe (PEPE)", t:"Crypto"},
+  // FOREX & GOLD
+  {s:"EURUSD", n:"EUR / USD", t:"Forex"},
+  {s:"GBPUSD", n:"GBP / USD", t:"Forex"},
+  {s:"USDJPY", n:"USD / JPY", t:"Forex"},
+  {s:"USDCHF", n:"USD / CHF", t:"Forex"},
+  {s:"AUDUSD", n:"AUD / USD", t:"Forex"},
+  {s:"USDCAD", n:"USD / CAD", t:"Forex"},
+  {s:"XAUUSD", n:"GOLD (XAU / USD)", t:"Gold"},
+  {s:"XAGUSD", n:"SILVER (XAG / USD)", t:"Silver"},
+  {s:"USDLKR", n:"USD / LKR", t:"Forex"},
+];
+
+async function loadCoins(){
+  const list = document.getElementById('coinList');
+  list.innerHTML = "Loading...";
+  let html = "";
+  for(let c of allCoins){
+    let price = "—";
+    try{
+      if(c.t==="Crypto"){
+        let r = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${c.s}`);
+        let d = await r.json();
+        price = "$ " + parseFloat(d.price).toFixed(2);
+      } else {
+        price = "Live - Chart එකේ බලන්න";
+      }
+    }catch(e){ price = "—"; }
+    html += `<div class="coinRow" style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #333; color:white;"><span>${c.n} <small style="color:#aaa;">${c.t}</small></span><b style="color:#f0b90b;">${price}</b></div>`;
+  }
+  list.innerHTML = html;
+}
+function filterCoins(){
+  let q = document.getElementById('coinSearch').value.toLowerCase();
+  document.querySelectorAll('.coinRow').forEach(r=>{
+    r.style.display = r.innerText.toLowerCase().includes(q) ? "flex" : "none";
+  });
+}
+loadCoins();
+   </script>
 </body></html>
