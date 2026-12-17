@@ -135,7 +135,7 @@ $('tf').onchange=switchSymbol;$('chartType').onchange=drawChart;$('refresh').onc
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chartPanel','methodsPanel','indicatorsPanel','flowPanel'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(chart)chart.resize($('chart').clientWidth,$('chart').clientHeight);if(b.dataset.tab==='flowPanel')loadFlow()});
 </script>
  <!-- ALL COINS & FOREX -->
-<div style="background:#1e222d; padding:15px; border-radius:12px; margin-top:15px;">
+<div style="background:#1e222d; padding:8px; border-radius:12px; margin-top:5px;">
   <h3 style="color:white; margin:0 0 10px 0;">💰 Crypto & Forex Live</h3>
   <input id="coinSearch" onkeyup="filterCoins()" placeholder="Coin / Pair හොයන්න... BTC, ETH, EUR/USD" style="width:100%; padding:10px; border-radius:8px; border:none; background:#0b0e11; color:white; margin-bottom:10px;">
   <div id="coinList"></div>
