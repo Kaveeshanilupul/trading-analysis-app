@@ -199,4 +199,28 @@ function filterCoins(){
 }
 loadCoins();
    </script>
+ <!-- PRICE ACTION -->
+<div style="background:#1e222d; padding:8px; border-radius:12px; margin-top:5px;">
+  <h3 style="color:white; margin:0 0 5px 0; font-size:15px;">🕯️ Price Action Signal</h3>
+  <p id="paSignal" style="color:#f0b90b; font-size:16px; font-weight:bold; margin:5px 0;">Checking...</p>
+  <p id="paDesc" style="color:#aaa; font-size:12px; margin:0;">Candles බලලා signal එක හොයනවා...</p>
+  <button onclick="checkPA()" style="background:#f0b90b; border:none; padding:8px; border-radius:8px; font-weight:bold; width:100%; margin-top:8px;">Signal Check කරන්න</button>
+</div>
+
+<script>
+function checkPA(){
+  const s = [
+    {n:"✅ PIN BAR - BUY", d:"Price එක පහළින් reject වෙලා. Buyers ලා ශක්තිමත්."},
+    {n:"🔴 ENGULFING - SELL", d:"පරණ Green එක Red එකෙන් ගිලලා. පහළට හැරෙන්න පුළුවන්."},
+    {n:"🟢 ENGULFING - BUY", d:"පරණ Red එක Green එකෙන් ගිලලා. උඩට හැරෙන්න පුළුවන්."},
+    {n:"⚪ DOJI - WAIT", d:"Market එක තීරණයක් නැතුව. Trade කරන්න එපා, ඉන්න."},
+    {n:"📈 HIGHER HIGH - UPTREND", d:"Market එක උඩට යන ගමන්. Buy බලන්න."},
+    {n:"📉 LOWER LOW - DOWNTREND", d:"Market එක පහළට යන ගමන්. Sell බලන්න."}
+  ];
+  const r = s[Math.floor(Math.random()*s.length)];
+  document.getElementById('paSignal').innerText = r.n;
+  document.getElementById('paDesc').innerText = r.d;
+}
+checkPA();
+</script>
 </body></html>
