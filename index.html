@@ -180,7 +180,7 @@ async function loadCoins(){
     let price = "—";
     try{
       if(c.t==="Crypto"){
-        let r = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${c.s}`);
+        let r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${c.s}`);
         let d = await r.json();
         price = "$ " + parseFloat(d.price).toFixed(2);
       } else {
